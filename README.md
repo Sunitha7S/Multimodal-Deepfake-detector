@@ -37,9 +37,12 @@ cp .env.example .env   # fill in your Supabase project values
 npm run dev
 ```
 
-The Edge Function needs its model gateway key set as a Supabase secret
-(`supabase secrets set ...`); never put server keys in `.env` files that
-ship to the browser. Only the `VITE_`-prefixed values in `.env.example`
+The Edge Function reads its model configuration from Supabase secrets:
+`MODEL_API_KEY` (the provider key), `MODEL_API_URL` (an OpenAI-compatible
+chat-completions endpoint) and `MODEL_NAME` (the vision model to call).
+Set them server-side only, for example
+`supabase secrets set MODEL_API_KEY=... MODEL_API_URL=... MODEL_NAME=...`;
+never put server keys in `.env` files that ship to the browser. Only the `VITE_`-prefixed values in `.env.example`
 belong on the client, and the publishable key is safe there only because
 row-level security controls what it can reach.
 
