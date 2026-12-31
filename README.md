@@ -1,47 +1,55 @@
-DeepTrust
+# DeepTrust
 
-Multimodal Trust Reasoning for Media Authenticity
+A web interface for checking whether an image looks manipulated, with the
+reasoning shown next to the score instead of a single unexplained number.
 
-Overview
+## How it works
 
-DeepTrust is a multimodal forensic verification system designed to assess the authenticity of images, videos, and audio in real-world conditions.
-Instead of relying on a single model or opaque confidence score, DeepTrust reasons across multiple evidence streams and produces a calibrated, explainable trust verdict.
+1. The user uploads an image in the browser.
+2. The image is sent to a Supabase Edge Function (`supabase/functions/analyze-media`).
+3. The function asks a vision model to inspect the image — face and lighting
+   consistency, blending edges, texture, compression patterns — and return a
+   structured JSON result: a trust score, findings, and regions worth a
+   closer look.
+4. The frontend renders the score, the findings, and heatmap-style overlays
+   for the flagged regions. A PDF report can be downloaded.
 
-The system is built for scenarios where overconfidence is risky and explainability matters — such as journalism, content moderation, and digital forensics.
+Scores from separate checks are combined in `src/lib/trustScore.ts`. When
+checks disagree, the combined score is pulled towards "uncertain" rather
+than averaged into a firm verdict.
 
-Key Capabilities:
+## What this is not
 
-Multimodal Analysis: Visual, structural (facial geometry), temporal (video), audio, and forensic signals analyzed in parallel
+- There is no trained deepfake model in this repository. The visual
+  judgement comes from a general vision model, so treat the output as a
+  second opinion, not proof.
+- Audio, temporal, and robustness panels are interface visualisations.
+  Some of their values are derived from the main score or simulated to
+  show the intended layout; they are not independent measurements yet.
+- No accuracy figure is claimed. The system has not been evaluated on a
+  labelled dataset.
 
-Multimodal Consistency Processor (MCP): Detects agreement or conflict across modalities and calibrates confidence accordingly
+## Running it
 
-Visual Explainability: Attention heatmaps overlaid on face regions (eyes, mouth, cheeks) with severity indicators
+```bash
+npm install
+cp .env.example .env   # fill in your Supabase project values
+npm run dev
+```
 
-Temporal & Audio Forensics: Frame-level anomaly timelines and audio spectrogram analysis
+The Edge Function needs its model gateway key set as a Supabase secret
+(`supabase secrets set ...`); never put server keys in `.env` files that
+ship to the browser. Only the `VITE_`-prefixed values in `.env.example`
+belong on the client, and the publishable key is safe there only because
+row-level security controls what it can reach.
 
-Robustness Testing: Evaluates stability under compression, noise, and degradation
+## Tests
 
-Calibrated Trust Scoring: Produces Likely Authentic, Uncertain, or Likely Manipulated verdicts with evidence-backed explanations
+```bash
+npm test
+```
 
-Why DeepTrust Is Different?
+## Stack
 
-Treats deepfake detection as a trust reasoning problem, not just classification
-
-Explicitly models cross-modal disagreement instead of averaging scores
-
-Exposes robustness and uncertainty, avoiding overconfident claims
-
-Designed as a decision-support system, not a black-box detector
-
-Tech Stack (High Level)
-
-Frontend: React + TypeScript + Tailwind CSS
-
-Backend: Supabase + Edge Functions
-
-Analysis: Computer vision, audio forensics, structural graph analysis, explainability (Grad-CAM-style heatmaps)
-
-Disclaimer
-
-DeepTrust provides forensic signals and trust indicators, not legal proof.
-Results should be interpreted as decision support, especially in high-risk or legal contexts.
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui components, Supabase
+(Edge Functions), Vitest.
