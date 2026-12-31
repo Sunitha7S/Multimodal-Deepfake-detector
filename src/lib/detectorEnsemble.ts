@@ -20,13 +20,13 @@ export interface EnsembleResult {
 export function computeDetectorEnsemble(result: AnalysisResult): EnsembleResult {
   const detectors: DetectorOutput[] = [];
 
-  // Detector 1: Gemini Visual Analysis
-  const geminiProb = result.visualDeepfakeDetection?.visualDeepfakeProbability
+  // Detector 1: Vision model analysis
+  const visionProb = result.visualDeepfakeDetection?.visualDeepfakeProbability
     ?? (100 - result.trustScore) / 100;
   detectors.push({
-    detector: "GeminiVision",
-    label: "Gemini Visual Analysis",
-    fakeProbability: clamp(geminiProb),
+    detector: "VisionModel",
+    label: "Vision Model Analysis",
+    fakeProbability: clamp(visionProb),
     weight: 0.4,
   });
 

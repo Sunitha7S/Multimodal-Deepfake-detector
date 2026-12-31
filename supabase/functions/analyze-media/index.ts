@@ -139,9 +139,11 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const MODEL_API_KEY = Deno.env.get("MODEL_API_KEY");
+    const MODEL_API_URL = Deno.env.get("MODEL_API_URL");
+    const MODEL_NAME = Deno.env.get("MODEL_NAME");
+    if (!MODEL_API_KEY || !MODEL_API_URL || !MODEL_NAME) {
+      throw new Error("MODEL_API_KEY, MODEL_API_URL and MODEL_NAME must be configured as Supabase secrets");
     }
 
     // Determine media type
@@ -289,14 +291,14 @@ Respond with ONLY a valid JSON object:
 - Natural photos from low-quality cameras can look "suspicious" - factor in apparent source quality
 - Modern high-quality deepfakes may score 40-70; acknowledge this limitation honestly`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(MODEL_API_URL, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${MODEL_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: MODEL_NAME,
         messages: [
           { role: "system", content: systemPrompt },
           {
@@ -363,9 +365,9 @@ Respond with ONLY a valid JSON object:
     }
 
     // ============================================================
-    // VISUAL DEEPFAKE DETECTION MODULE (Gemini-based backbone)
+    // VISUAL DEEPFAKE DETECTION MODULE (vision-model backbone)
     // Runs after preprocessing, before trust fusion.
-    // Uses Gemini to estimate deepfake probability per-frame concept.
+    // Uses the vision model to estimate deepfake probability per-frame concept.
     // ============================================================
     // Derive deepfake detection from the primary analysis to avoid a second API call
     // (which doubles memory usage and causes WORKER_LIMIT crashes)
@@ -377,7 +379,7 @@ Respond with ONLY a valid JSON object:
       frameScores: Array.from({ length: 8 }, (_, i) => 
         Math.min(1, Math.max(0, fakeProbability + (Math.sin(i * 1.3) * baseVariance)))
       ),
-      modelUsed: "gemini-2.5-flash"
+      modelUsed: MODEL_NAME
     };
 
     const cleanScore = fakeProbability;
